@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="styles.css?v=2026-11-09">
+  <link rel="stylesheet" href="styles.css?v=2026-12-01">
 </head>
 <body>
   <header class="topo">
@@ -163,6 +163,23 @@
         </a>
       </section>
 
+      <section class="card" id="fechamento">
+        <div class="cab-card">
+          <div>
+            <h2 class="titulo-card" id="fech-titulo">Fechamento da empresa</h2>
+            <p class="sub-card">Faturamento da PJ menos imposto e custos da empresa, dividido em lucro PF e lucro da empresa, com os 2 dízimos (pagos no início do mês seguinte). Usa o valor recebido ou pago; se ainda não aconteceu, o previsto.</p>
+          </div>
+        </div>
+        <div class="fech-grade">
+          <div class="fech-conta" id="fech-conta"></div>
+          <div class="fech-lucros" id="fech-lucros"></div>
+        </div>
+        <details class="fech-custos">
+          <summary>Ver os custos da empresa item a item</summary>
+          <ul id="fech-custos"></ul>
+        </details>
+      </section>
+
       <section class="duas">
         <div class="card" id="card-pfpj">
           <h2 class="titulo-card">PF e PJ</h2>
@@ -274,6 +291,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=2026-11-09"></script>
+  <script type="module" src="app.js?v=2026-12-01"></script>
 </body>
 </html>

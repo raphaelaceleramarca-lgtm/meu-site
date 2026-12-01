@@ -349,3 +349,37 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .tag.cartao { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); font-weight: 500; }
 @media (max-width: 860px) { .cartoes-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 340px) { .cartoes-grade { grid-template-columns: 1fr; } }
+
+/* Fechamento da empresa */
+#fechamento { margin-bottom: 14px; }
+.fech-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; }
+.fech-conta { display: flex; flex-direction: column; border-radius: 12px; background: var(--soft); padding: 6px 14px; }
+.fech-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.fech-linha:last-child { border-bottom: 0; }
+.fech-linha b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fech-linha small { display: block; font-size: 12px; color: var(--muted); }
+.fech-fat { color: var(--ink); font-weight: 500; }
+.fech-fat b { font-size: 16px; }
+.fech-res { color: var(--ink); font-weight: 600; }
+.fech-res b { font-size: 18px; font-weight: 600; color: var(--pos); }
+.fech-res.neg b { color: var(--neg); }
+.fech-lucros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fech-box { gap: 6px; }
+.fech-diz { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 2px; }
+.fech-diz b { color: var(--ink); font-weight: 600; }
+.fech-caixa { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 500; color: var(--ink); }
+.fech-input { width: 100%; min-width: 0; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; }
+.fech-total { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; }
+.fech-total b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fech-nota { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.fech-custos { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.fech-custos summary { cursor: pointer; font-size: 14px; font-weight: 500; }
+.fech-custos ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.fech-custos li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.fech-custos li small { display: block; font-size: 12px; color: var(--muted); }
+.fech-custos li b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 760px) {
+  .fech-grade { grid-template-columns: 1fr; }
+  .fech-custos ul { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) { .fech-lucros { grid-template-columns: 1fr; } }

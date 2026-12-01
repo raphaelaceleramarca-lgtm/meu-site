@@ -162,6 +162,7 @@ function desenhar() {
     : !iv.n ? 'Nenhum investimento lançado'
       : `${iv.rendimento >= 0 ? '+' : '−'}${brl(Math.abs(iv.rendimento))} de rendimento`, st.invs && iv.n ? (iv.rendimento >= 0 ? 'pos' : 'neg') : null);
 
+  desenharFechamento();
   desenharPfPj();
   desenharCartoes();
   desenharMesAMes();
@@ -169,6 +170,101 @@ function desenhar() {
   desenharCategorias();
   desenharFluxo();
   desenharLista();
+}
+
+// Fechamento da empresa: faturamento PJ − imposto − custos da empresa − sócio = resultado,
+// dividido em lucro PF (pró-labore líquido + distribuição) e lucro da empresa (caixa), com 2 dízimos.
+// Mesma regra da aba "Empresa · fechamento" da planilha.
+const FECH = { imposto: 0.06, proLabore: 0.28, inss: 0.11, dizimo: 0.10, caixaPadrao: 1000 };
+const FORA_DOS_CUSTOS = ['Impostos', 'Dízimo', 'Sócio', 'Retirada (uso pessoal)', 'Investimento', 'Reserva'];
+const valorDe = (l) => (l.realizado != null ? l.realizado : (l.previsto || 0));
+
+function fechamento(mes = mesAtivo()) {
+  const ls = doMes(st.lancs, mes);
+  const soma = (arr) => arr.reduce((s, l) => s + valorDe(l), 0);
+  const receitas = ls.filter((l) => l.tipo === 'Entrada' && l.conta === 'PJ');
+  const custos = ls.filter((l) => l.tipo !== 'Entrada' && l.conta === 'PJ' && !FORA_DOS_CUSTOS.includes(l.categoria));
+  const socio = ls.filter((l) => l.tipo !== 'Entrada' && l.categoria === 'Sócio');
+  const fat = soma(receitas);
+  const imposto = fat * FECH.imposto;
+  const custo = soma(custos);
+  const rep = soma(socio);
+  const resultado = fat - imposto - custo - rep;
+  const caixaSalvo = (ler('financas.caixa') || {})[mes];
+  const caixa = caixaSalvo != null ? caixaSalvo : FECH.caixaPadrao;
+  const pro = fat * FECH.proLabore;
+  const inss = pro * FECH.inss;
+  const dist = resultado - caixa - pro;
+  const lucroPF = pro - inss + dist;
+  return {
+    mes, receitas, custos, fat, imposto, custo, rep, resultado, caixa, pro, inss, dist, lucroPF,
+    dizPF: Math.max(0, lucroPF) * FECH.dizimo, dizPJ: Math.max(0, caixa) * FECH.dizimo,
+    recebido: receitas.filter(pago).length, nReceitas: receitas.length,
+  };
+}
+
+function desenharFechamento() {
+  const card = $('#fechamento');
+  const mes = mesAtivo();
+  if (mes === SEM_DATA) { card.hidden = true; return; }
+  card.hidden = false;
+  const f = fechamento(mes);
+  $('#fech-titulo').textContent = `Fechamento da empresa · ${rotuloTitulo(mes)}`;
+  const prox = (() => { const [a, m] = mes.split('-').map(Number); return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`; })();
+
+  const linha = (rot, v, cls = '', sinal = '−') => el('div', { class: `fech-linha ${cls}` },
+    el('span', {}, rot), el('b', {}, sinal ? `${sinal} ${brl(v)}` : brl(v)));
+  const conta = $('#fech-conta');
+  conta.replaceChildren(...[
+    el('div', { class: 'fech-linha fech-fat' }, el('span', {}, 'Faturamento da PJ',
+      el('small', {}, `${f.recebido} de ${f.nReceitas} recebidos`)), el('b', {}, brl(f.fat))),
+    linha('Imposto 6% (DAS dia 20)', f.imposto),
+    linha('Custos da empresa', f.custo),
+    f.rep ? linha('Repasses a sócio', f.rep) : null,
+    el('div', { class: `fech-linha fech-res ${f.resultado < 0 ? 'neg' : ''}` }, el('span', {}, 'Resultado do mês'), el('b', {}, brl(f.resultado))),
+
+  ].filter(Boolean));
+
+  const inputCaixa = el('input', { type: 'text', inputmode: 'decimal', class: 'fech-input', value: String(f.caixa).replace('.', ','), 'aria-label': 'Lucro que fica na empresa' });
+  inputCaixa.addEventListener('change', () => {
+    const v = lerValor(inputCaixa.value);
+    const todos = ler('financas.caixa') || {};
+    todos[mes] = v != null && !Number.isNaN(v) ? v : FECH.caixaPadrao;
+    guardar('financas.caixa', todos);
+    desenharFechamento();
+  });
+  const lucros = $('#fech-lucros');
+  lucros.replaceChildren(
+    el('div', { class: 'conta-box fech-box' },
+      el('div', { class: 'conta-tit' }, el('span', { class: 'ponto', style: 'background:var(--pf)' }), 'Lucro pessoa física'),
+      el('div', { class: `conta-saldo ${f.lucroPF < 0 ? 'neg' : 'pos'}` }, brl(f.lucroPF)),
+      el('div', { class: 'conta-linha' }, 'Pró-labore líquido', el('b', {}, brl(f.pro - f.inss))),
+      el('div', { class: 'conta-linha' }, 'Distribuição de lucros', el('b', {}, brl(f.dist))),
+      el('div', { class: 'conta-linha fech-diz' }, 'Dízimo PF (10%)', el('b', {}, brl(f.dizPF))),
+    ),
+    el('div', { class: 'conta-box fech-box' },
+      el('div', { class: 'conta-tit' }, el('span', { class: 'ponto', style: 'background:var(--pj)' }), 'Lucro da empresa (caixa)'),
+      el('label', { class: 'fech-caixa' }, 'R$ ', inputCaixa),
+      el('div', { class: 'conta-linha' }, 'Fica na conta PJ', el('b', {}, 'mín. R$ 1.000')),
+      el('div', { class: 'conta-linha fech-diz' }, 'Dízimo empresa (10%)', el('b', {}, brl(f.dizPJ))),
+    ),
+    el('div', { class: 'fech-total' },
+      el('span', {}, `Dízimo total · pagar no início de ${rotuloTitulo(prox)}`),
+      el('b', {}, brl(f.dizPF + f.dizPJ))),
+    el('p', { class: 'fech-nota' }, `Pró-labore estimado em 28% do faturamento (Fator R) e INSS de 11% (${brl(f.inss)}), que não entra nos lucros. A Agilize confirma o valor exato.`),
+  );
+
+  const grupos = new Map();
+  for (const l of f.custos) {
+    const g = grupos.get(l.descricao) || { nome: l.descricao, cat: l.categoria, v: 0, pago: true };
+    g.v += valorDe(l); g.pago = g.pago && pago(l);
+    grupos.set(l.descricao, g);
+  }
+  const itens = [...grupos.values()].sort((a, b) => b.v - a.v);
+  const ul = $('#fech-custos');
+  ul.replaceChildren(...(itens.length ? itens.map((g) => el('li', {},
+    el('span', {}, g.nome, el('small', {}, `${g.cat} · ${g.pago ? 'pago' : 'previsto'}`)),
+    el('b', {}, g.v ? brl(g.v) : 'sem valor'))) : [el('li', {}, 'Nenhum custo da empresa lançado neste mês.')]));
 }
 
 function el(tag, attrs = {}, ...filhos) {
